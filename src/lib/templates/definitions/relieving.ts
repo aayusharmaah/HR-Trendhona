@@ -35,6 +35,7 @@ export const relievingLetter: DocumentTypeDefinition = {
 <p>We place on record our appreciation for your contribution during your tenure with us, and we confirm that all dues, if any, will be settled as per company policy. We wish you the very best in your future endeavours.</p>
 <p>Please feel free to reach out to the HR team at {{company_email}} for any post-employment queries.</p>
 <p>Warm regards,</p>
-<p><strong>{{hr_name}}</strong><br/>Human Resources<br/>{{company_name}}</p>
+<p>For {{company_name}},</p>
+{{signature_block}}
 `.trim(),
 };

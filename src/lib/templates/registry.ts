@@ -4,6 +4,7 @@ import { fullTimeOfferLetter } from "@/lib/templates/definitions/full-time-offer
 import { appointmentLetter } from "@/lib/templates/definitions/appointment";
 import { ndaLetter } from "@/lib/templates/definitions/nda";
 import { relievingLetter } from "@/lib/templates/definitions/relieving";
+import { internshipCompletionCertificate } from "@/lib/templates/definitions/internship-completion";
 import { comingSoonDocuments } from "@/lib/templates/definitions/coming-soon";
 
 // Order mirrors the original product spec's "Choose Document" list.
@@ -20,7 +21,7 @@ export const ALL_DOCUMENT_TYPES: DocumentTypeDefinition[] = [
   comingSoonDocuments.find((d) => d.id === "promotion-letter")!,
   comingSoonDocuments.find((d) => d.id === "salary-revision")!,
   comingSoonDocuments.find((d) => d.id === "confirmation-letter")!,
-  comingSoonDocuments.find((d) => d.id === "internship-completion")!,
+  internshipCompletionCertificate,
   comingSoonDocuments.find((d) => d.id === "employment-verification")!,
   comingSoonDocuments.find((d) => d.id === "recommendation-letter")!,
   comingSoonDocuments.find((d) => d.id === "background-verification-consent")!,

@@ -36,9 +36,13 @@ export function buildVariableMap(
 
   vars.today_formatted = formatDateLong(todayISODate());
 
+  if (doc.id === "internship-completion") {
+    Object.assign(vars, buildCompletionClauses(vars));
+  }
+
   // Company settings — automatically populate every document
   vars.company_name = company.companyName || "";
-  vars.office_address = company.officeAddress || "";
+  vars.office_address = flattenAddress(company.officeAddress);
   vars.company_email = company.companyEmail || "";
   vars.website = company.website || "";
   vars.gst = company.gst || "";
@@ -46,8 +50,84 @@ export function buildVariableMap(
   vars.hr_name = company.hrName || "";
   vars.ceo_name = company.ceoName || "";
   vars.authorized_signatory = company.authorizedSignatory || company.hrName || "";
+  vars.signatory_designation = company.signatoryDesignation || "";
+  vars.proprietor_name = company.proprietorName || "";
+  // Proprietorship: the business isn't a separate legal entity, so legal documents name the owner.
+  vars.company_legal_name = company.proprietorName
+    ? `${company.companyName} (Proprietor: ${company.proprietorName})`
+    : company.companyName || "";
+  vars.signature_block = buildSignatureBlock(company);
 
   return vars;
+}
+
+/**
+ * Optional fields on the completion certificate resolve to full sentences (or nothing),
+ * so a blank field never leaves a [placeholder] or a broken sentence on the certificate.
+ */
+function buildCompletionClauses(vars: Record<string, string>): Record<string, string> {
+  const name = vars.candidate_name?.trim() || "the intern";
+  const course = vars.course?.trim();
+  const college = vars.college?.trim();
+  const department = vars.department?.trim();
+  const contributions = vars.key_contributions?.trim().replace(/\.$/, "");
+  const performance = vars.performance?.trim();
+
+  let education = "";
+  if (course && college) education = `, a student of ${course} at ${college},`;
+  else if (college) education = `, a student of ${college},`;
+  else if (course) education = `, a student of ${course},`;
+
+  // Deterministic so the preview and the downloaded PDF show the same number.
+  const initials = name
+    .split(/\s+/)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("")
+    .slice(0, 4);
+  const dateCode = (vars.end_date || todayISODate()).replace(/-/g, "");
+
+  return {
+    education_clause: education,
+    department_clause: department ? ` in the ${department} team` : "",
+    contributions_clause: contributions
+      ? `During the internship, ${name} ${contributions}.`
+      : `During the internship, ${name} worked on assignments given by the team and gained hands-on exposure to the company's day-to-day operations.`,
+    performance_clause: performance
+      ? `Their performance during this period was ${performance}, and their conduct was professional throughout.`
+      : "Their conduct during this period was professional throughout.",
+    certificate_no: `TH/IC/${dateCode}/${initials || "XX"}`,
+  };
+}
+
+function flattenAddress(address: string | undefined): string {
+  return (address || "")
+    .split(/\n+/)
+    .map((l) => l.trim().replace(/,$/, ""))
+    .filter(Boolean)
+    .join(", ");
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/**
+ * Founder sign-off with signature and stamp images from Settings. The data-signature
+ * marker lets the PDF renderer draw the images; the preview shows the <img> tags.
+ * Without an uploaded signature it leaves room to sign by hand.
+ */
+function buildSignatureBlock(company: CompanySettings): string {
+  const name = escapeHtml(company.ceoName || company.authorizedSignatory || "");
+  const title = escapeHtml(company.signatoryDesignation || "");
+  const org = escapeHtml(company.companyName || "");
+  const images = [
+    company.signatureDataUrl
+      ? `<img class="sig-signature" src="${company.signatureDataUrl}" alt="Signature" />`
+      : `<span class="sig-blank"></span>`,
+    company.stampDataUrl ? `<img class="sig-stamp" src="${company.stampDataUrl}" alt="Company stamp" />` : "",
+  ].join("");
+  const lines = [name ? `<strong>${name}</strong>` : "", title, org].filter(Boolean).join("<br/>");
+  return `<div class="signature-block" data-signature="true"><div class="sig-images">${images}</div><p>${lines}</p></div>`;
 }
 
 /**

@@ -34,7 +34,13 @@ export interface RuleBlock {
   type: "rule";
 }
 
-export type Block = ParagraphBlock | HeadingBlock | ListBlock | TableBlock | RuleBlock;
+/** Founder sign-off: signature/stamp images come from company settings, text from the HTML. */
+export interface SignatureBlock {
+  type: "signature";
+  runs: TextRun[];
+}
+
+export type Block = ParagraphBlock | HeadingBlock | ListBlock | TableBlock | RuleBlock | SignatureBlock;
 
 function getAlign(el: Element): Align {
   const style = el.getAttribute("style") || "";
@@ -78,6 +84,12 @@ export function parseHtmlToBlocks(html: string): Block[] {
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const el = node as Element;
     const tag = el.tagName.toLowerCase();
+
+    if (el.getAttribute("data-signature") === "true") {
+      const textEl = el.querySelector("p");
+      blocks.push({ type: "signature", runs: textEl ? extractRuns(textEl) : [] });
+      return;
+    }
 
     if (tag === "h1" || tag === "h2" || tag === "h3") {
       const level = tag === "h1" ? 1 : tag === "h2" ? 2 : 3;

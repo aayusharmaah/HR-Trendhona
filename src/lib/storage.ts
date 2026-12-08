@@ -1,4 +1,4 @@
-import { CompanySettings, DEFAULT_COMPANY_SETTINGS } from "@/types/company";
+import { CompanySettings, DEFAULT_COMPANY_SETTINGS, LEGACY_DEFAULTS } from "@/types/company";
 import { DocumentRecord, DocumentTypeId, StoredTemplate } from "@/types/document";
 
 const KEYS = {
@@ -25,8 +25,28 @@ function writeJSON<T>(key: string, value: T) {
 
 // ---------------- Company settings ----------------
 
+// Fields that fall back to the default when a browser saved them blank or with an old default.
+const BACKFILL_WHEN_BLANK: (keyof CompanySettings)[] = [
+  "officeAddress",
+  "gst",
+  "ceoName",
+  "authorizedSignatory",
+  "signatoryDesignation",
+  "proprietorName",
+];
+
 export function getCompanySettings(): CompanySettings {
-  return readJSON(KEYS.company, DEFAULT_COMPANY_SETTINGS);
+  const stored = readJSON<Partial<CompanySettings>>(KEYS.company, {});
+  // Merge so fields added after a browser first saved settings still get defaults.
+  const merged = { ...DEFAULT_COMPANY_SETTINGS, ...stored } as CompanySettings;
+  for (const key of BACKFILL_WHEN_BLANK) {
+    const value = merged[key];
+    const isBlank = typeof value !== "string" || value.trim() === "";
+    if (isBlank || LEGACY_DEFAULTS[key] === value) {
+      (merged as unknown as Record<string, unknown>)[key] = DEFAULT_COMPANY_SETTINGS[key];
+    }
+  }
+  return merged;
 }
 
 export function saveCompanySettings(settings: CompanySettings) {

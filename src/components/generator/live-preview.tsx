@@ -22,8 +22,15 @@ export function LivePreview({
           )}
           <div>
             <p className="font-display text-lg font-bold">{company.companyName || "Company Name"}</p>
+            {company.officeAddress && (
+              <p className="text-[11px] text-neutral-500">
+                {company.officeAddress.split(/\n+/).map((l) => l.trim()).filter(Boolean).join(", ")}
+              </p>
+            )}
             <p className="text-[11px] text-neutral-500">
-              {[company.officeAddress, company.companyEmail, company.website].filter(Boolean).join("  •  ")}
+              {[company.gst ? `GSTIN: ${company.gst}` : "", company.companyEmail, company.website, company.phone]
+                .filter(Boolean)
+                .join("  •  ")}
             </p>
           </div>
         </div>
@@ -39,7 +46,9 @@ export function LivePreview({
 
         <div className="mt-10 flex items-center justify-between border-t border-neutral-200 pt-3 text-[10px] text-neutral-400">
           <span>
-            {company.companyName} {company.website ? `• ${company.website}` : ""}
+            {[company.companyName, company.gst ? `GSTIN: ${company.gst}` : "", company.website]
+              .filter(Boolean)
+              .join(" • ")}
           </span>
           <span>Page 1</span>
         </div>

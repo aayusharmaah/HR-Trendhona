@@ -205,6 +205,34 @@
   font-size: 12.5px;
   vertical-align: top;
 }
+.preview-content .signature-block {
+  margin: 18px 0 10px;
+}
+.preview-content .sig-images {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  height: 56px;
+}
+.preview-content .sig-signature {
+  max-height: 52px;
+  max-width: 200px;
+  object-fit: contain;
+}
+.preview-content .sig-blank {
+  display: block;
+  width: 190px;
+  height: 52px;
+}
+.preview-content .sig-stamp {
+  height: 78px;
+  margin-bottom: -22px;
+  opacity: 0.9;
+  object-fit: contain;
+}
+.preview-content .signature-block p {
+  margin-top: 8px;
+}
 .preview-content .missing-field {
   background: #fef3c7;
   color: #92400e;

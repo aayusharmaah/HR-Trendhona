@@ -1,4 +1,4 @@
-import { format, differenceInCalendarMonths, differenceInCalendarDays, addMonths } from "date-fns";
+import { format, differenceInCalendarMonths, differenceInCalendarDays, addMonths, addDays } from "date-fns";
 
 /** Format an ISO date string as "12 August 2026". Falls back to the raw value if unparsable. */
 export function formatDateLong(iso?: string | null): string {
@@ -92,16 +92,18 @@ export function formatINR(value: string | number): string {
 export function calculateDuration(startISO?: string, endISO?: string): string {
   if (!startISO || !endISO) return "";
   const start = new Date(startISO);
-  const end = new Date(endISO);
+  // Both dates count as working days, so 1 Sep to 30 Nov is 3 months, not 2 months 29 days.
+  const end = addDays(new Date(endISO), 1);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "";
 
-  const months = differenceInCalendarMonths(end, start);
+  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  let months = differenceInCalendarMonths(end, start);
+  if (addMonths(start, months) > end) months -= 1;
   if (months >= 1) {
     const remDays = differenceInCalendarDays(end, addMonths(start, months));
-    return remDays > 0 ? `${months} Months, ${remDays} Days` : `${months} Months`;
+    return remDays > 0 ? `${plural(months, "month")} and ${plural(remDays, "day")}` : plural(months, "month");
   }
-  const days = differenceInCalendarDays(end, start);
-  return `${days} Days`;
+  return plural(differenceInCalendarDays(end, start), "day");
 }
 
 /** Adds a probation period (in months) to a joining date, returns ISO date string */

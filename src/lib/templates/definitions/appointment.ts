@@ -59,7 +59,7 @@ export const appointmentLetter: DocumentTypeDefinition = {
 <p><strong>{{candidate_name}}</strong><br/>Employee ID: {{employee_id}}<br/>{{address}}</p>
 <h2>Subject: Letter of Appointment</h2>
 <p>Dear {{candidate_name}},</p>
-<p>We are pleased to confirm your appointment as <strong>{{designation}}</strong> in the {{department}} department of <strong>{{company_name}}</strong>, with effect from <strong>{{joining_date_formatted}}</strong>. You will be based at {{work_location}} and report to {{reporting_manager}}.</p>
+<p>We are pleased to confirm your appointment as <strong>{{designation}}</strong> in the {{department}} department of <strong>{{company_legal_name}}</strong>, with effect from <strong>{{joining_date_formatted}}</strong>. You will be based at {{work_location}} and report to {{reporting_manager}}.</p>
 <p>Your monthly gross salary will be <strong>{{salary_formatted}}</strong> ({{salary_words}}), subject to applicable statutory deductions, credited to your registered bank account.</p>
 <table>
 <tbody>

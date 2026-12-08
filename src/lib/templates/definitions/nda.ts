@@ -35,7 +35,7 @@ export const ndaLetter: DocumentTypeDefinition = {
   defaultTemplate: `
 <h2 style="text-align:center">NON-DISCLOSURE AGREEMENT</h2>
 <p>This Non-Disclosure Agreement ("Agreement") is entered into on <strong>{{effective_date_formatted}}</strong> ("Effective Date") between:</p>
-<p><strong>{{company_name}}</strong>, having its registered office at {{office_address}} (the "Company"),</p>
+<p><strong>{{company_legal_name}}</strong>, a proprietorship firm having its principal place of business at {{office_address}}, GSTIN {{gst}} (the "Company"),</p>
 <p>and</p>
 <p><strong>{{candidate_name}}</strong>, engaged in the capacity of {{designation}}, residing at {{address}}, email {{email}} (the "Receiving Party").</p>
 <h2>1. Purpose</h2>
@@ -47,13 +47,13 @@ export const ndaLetter: DocumentTypeDefinition = {
 <h2>4. Return of Materials</h2>
 <p>Upon termination of the engagement or upon request by the Company, the Receiving Party shall promptly return or destroy all documents, files, and materials containing Confidential Information.</p>
 <h2>5. Governing Law</h2>
-<p>This Agreement shall be governed by and construed in accordance with the laws of India, and the courts at the Company's registered office location shall have exclusive jurisdiction.</p>
+<p>This Agreement shall be governed by and construed in accordance with the laws of India, and the courts at the Company's principal place of business shall have exclusive jurisdiction.</p>
 <p>IN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date.</p>
 <table>
 <tbody>
 <tr><td><strong>For {{company_name}}</strong></td><td><strong>Receiving Party</strong></td></tr>
 <tr><td>Signature: ______________________</td><td>Signature: ______________________</td></tr>
-<tr><td>{{authorized_signatory}}</td><td>{{candidate_name}}</td></tr>
+<tr><td>{{authorized_signatory}}, {{signatory_designation}}</td><td>{{candidate_name}}</td></tr>
 </tbody>
 </table>
 `.trim(),

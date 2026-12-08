@@ -85,17 +85,6 @@ export const comingSoonDocuments: DocumentTypeDefinition[] = [
     defaultTemplate: "",
   },
   {
-    id: "internship-completion",
-    name: "Internship Completion Certificate",
-    shortName: "Internship Certificate",
-    description: "Certifies successful completion of an internship.",
-    category: "Offboarding",
-    icon: "ScrollText",
-    available: false,
-    fields: [],
-    defaultTemplate: "",
-  },
-  {
     id: "employment-verification",
     name: "Employment Verification Letter",
     shortName: "Employment Verification",

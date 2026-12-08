@@ -18,6 +18,8 @@ const INK = rgb(0.11, 0.08, 0.14);
 const MUTED = rgb(0.44, 0.4, 0.47);
 const BORDER = rgb(0.85, 0.82, 0.87);
 
+type EmbeddedImage = Awaited<ReturnType<PDFDocument["embedPng"]>>;
+
 interface Fonts {
   regular: PDFFont;
   bold: PDFFont;
@@ -30,6 +32,8 @@ interface Word {
   bold: boolean;
   italic: boolean;
   forceBreak?: boolean;
+  /** Attach to the previous word with no space (punctuation after bold text). */
+  glue?: boolean;
 }
 
 function fontFor(fonts: Fonts, bold: boolean, italic: boolean): PDFFont {
@@ -41,13 +45,26 @@ function fontFor(fonts: Fonts, bold: boolean, italic: boolean): PDFFont {
 
 function runsToWords(runs: TextRun[]): Word[] {
   const words: Word[] = [];
+  // True when the last run ended mid-word, e.g. "<strong>Riya</strong>, a student" ->
+  // the comma must stick to "Riya" instead of becoming its own space-separated word.
+  let openWord = false;
   for (const run of runs) {
     if (run.text === "\n") {
       words.push({ text: "", bold: run.bold, italic: run.italic, forceBreak: true });
+      openWord = false;
       continue;
     }
-    const parts = run.text.split(/\s+/).filter(Boolean);
-    for (const p of parts) words.push({ text: p, bold: run.bold, italic: run.italic });
+    const parts = run.text.split(/\s+/);
+    parts.forEach((p, i) => {
+      if (!p) return;
+      const prev = words[words.length - 1];
+      if (i === 0 && openWord && prev && !prev.forceBreak) {
+        words.push({ text: p, bold: run.bold, italic: run.italic, glue: true });
+      } else {
+        words.push({ text: p, bold: run.bold, italic: run.italic });
+      }
+    });
+    openWord = run.text.length > 0 && !/\s$/.test(run.text);
   }
   return words;
 }
@@ -71,12 +88,13 @@ function wrapWords(
       continue;
     }
     const w = fontFor(fonts, word.bold, word.italic).widthOfTextAtSize(word.text, size);
-    if (current.length > 0 && cursor + spaceWidth + w > maxWidth) {
+    const gap = word.glue ? 0 : spaceWidth;
+    if (current.length > 0 && !word.glue && cursor + gap + w > maxWidth) {
       lines.push(current);
       current = [word];
       cursor = w;
     } else {
-      if (current.length > 0) cursor += spaceWidth;
+      if (current.length > 0) cursor += gap;
       current.push(word);
       cursor += w;
     }
@@ -89,7 +107,7 @@ function lineWidth(line: Word[], size: number, fonts: Fonts): number {
   const spaceWidth = fonts.regular.widthOfTextAtSize(" ", size);
   return line.reduce((sum, w, i) => {
     const ww = fontFor(fonts, w.bold, w.italic).widthOfTextAtSize(w.text, size);
-    return sum + ww + (i > 0 ? spaceWidth : 0);
+    return sum + ww + (i > 0 && !w.glue ? spaceWidth : 0);
   }, 0);
 }
 
@@ -103,6 +121,8 @@ class Layout {
   docTitle: string;
   logoImage: Awaited<ReturnType<PDFDocument["embedPng"]>> | null = null;
   logoDims = { width: 0, height: 0 };
+  signatureImage: EmbeddedImage | null = null;
+  stampImage: EmbeddedImage | null = null;
 
   constructor(doc: PDFDocument, fonts: Fonts, company: CompanySettings, docTitle: string) {
     this.doc = doc;
@@ -172,23 +192,37 @@ class Layout {
       color: INK,
     });
 
-    const contactLine = [company.officeAddress, company.companyEmail, company.website]
+    // Address can be long, so wrap it to the space left of the logo.
+    const textWidth = CONTENT_WIDTH - (cursorX - MARGIN_X);
+    const address = (company.officeAddress || "").split(/\n+/).map((l) => l.trim()).filter(Boolean).join(", ");
+    const metaLine = [company.gst ? `GSTIN: ${company.gst}` : "", company.companyEmail, company.website, company.phone]
       .filter(Boolean)
       .join("  •  ");
-    if (contactLine) {
-      this.page.drawText(contactLine, {
+
+    const infoLines: Word[][] = [];
+    if (address) {
+      infoLines.push(...wrapWords(runsToWords([{ text: address, bold: false, italic: false }]), textWidth, 8.5, this.fonts));
+    }
+    if (metaLine) {
+      infoLines.push(...wrapWords(runsToWords([{ text: metaLine, bold: false, italic: false }]), textWidth, 8.5, this.fonts));
+    }
+
+    let lineY = topY - 16;
+    for (const line of infoLines) {
+      this.page.drawText(line.map((w) => w.text).join(" "), {
         x: cursorX,
-        y: topY - 18,
+        y: lineY,
         size: 8.5,
         font: this.fonts.regular,
         color: MUTED,
-        maxWidth: CONTENT_WIDTH,
       });
+      lineY -= 11;
     }
 
+    const ruleY = Math.min(topY - 34, lineY + 1);
     this.page.drawLine({
-      start: { x: MARGIN_X, y: topY - 34 },
-      end: { x: PAGE_WIDTH - MARGIN_X, y: topY - 34 },
+      start: { x: MARGIN_X, y: ruleY },
+      end: { x: PAGE_WIDTH - MARGIN_X, y: ruleY },
       thickness: 1.4,
       color: BRAND_PURPLE,
     });
@@ -196,13 +230,13 @@ class Layout {
     const titleWidth = this.fonts.bold.widthOfTextAtSize(docTitle.toUpperCase(), 12.5);
     this.page.drawText(docTitle.toUpperCase(), {
       x: (PAGE_WIDTH - titleWidth) / 2,
-      y: topY - 60,
+      y: ruleY - 26,
       size: 12.5,
       font: this.fonts.bold,
       color: BRAND_PURPLE,
     });
 
-    this.y = topY - 90;
+    this.y = ruleY - 56;
   }
 
   drawWordsLine(line: Word[], x: number, y: number, size: number, align: "left" | "center" | "right") {
@@ -213,11 +247,12 @@ class Layout {
 
     let cursor = startX;
     const spaceWidth = this.fonts.regular.widthOfTextAtSize(" ", size);
-    for (const word of line) {
+    line.forEach((word, i) => {
+      if (i > 0 && !word.glue) cursor += spaceWidth;
       const font = fontFor(this.fonts, word.bold, word.italic);
       this.page.drawText(word.text, { x: cursor, y, size, font, color: INK });
-      cursor += font.widthOfTextAtSize(word.text, size) + spaceWidth;
-    }
+      cursor += font.widthOfTextAtSize(word.text, size);
+    });
   }
 
   drawParagraphRuns(runs: TextRun[], align: "left" | "center" | "right", size = BODY_SIZE, indent = 0) {
@@ -230,7 +265,49 @@ class Layout {
     }
   }
 
+  drawSignature(runs: TextRun[]) {
+    const imgH = 42;
+    const words = runsToWords(runs);
+    const lines = wrapWords(words, CONTENT_WIDTH / 2, BODY_SIZE, this.fonts);
+    this.ensureSpace(PARA_GAP + imgH + 8 + lines.length * LINE_HEIGHT);
+
+    this.y -= PARA_GAP;
+    const baseY = this.y - imgH;
+
+    let sigWidth = 150; // blank space to sign by hand when no image is uploaded
+    if (this.signatureImage) {
+      const ratio = this.signatureImage.width / this.signatureImage.height;
+      const h = Math.min(imgH, 160 / ratio);
+      sigWidth = h * ratio;
+      this.page.drawImage(this.signatureImage, { x: MARGIN_X, y: baseY, width: sigWidth, height: h });
+    }
+
+    if (this.stampImage) {
+      const stampH = 62;
+      const stampW = (this.stampImage.width / this.stampImage.height) * stampH;
+      this.page.drawImage(this.stampImage, {
+        x: MARGIN_X + Math.max(sigWidth, 150) + 18,
+        y: baseY - 18,
+        width: stampW,
+        height: stampH,
+        opacity: 0.9,
+      });
+    }
+
+    this.y = baseY - 14;
+    for (const line of lines) {
+      this.drawWordsLine(line, MARGIN_X, this.y, BODY_SIZE, "left");
+      this.y -= LINE_HEIGHT;
+    }
+    this.y -= PARA_GAP;
+  }
+
   drawBlock(block: Block) {
+    if (block.type === "signature") {
+      this.drawSignature(block.runs);
+      return;
+    }
+
     if (block.type === "rule") {
       this.ensureSpace(PARA_GAP);
       this.y -= PARA_GAP * 0.6;
@@ -313,11 +390,12 @@ class Layout {
           let ty = rowTop - cellPad - fontSize + 2;
           for (const line of lines) {
             let cursor = cellX + cellPad;
-            for (const w of line) {
+            line.forEach((w, wi) => {
+              if (wi > 0 && !w.glue) cursor += this.fonts.regular.widthOfTextAtSize(" ", fontSize);
               const font = fontFor(this.fonts, w.bold, w.italic);
               this.page.drawText(w.text, { x: cursor, y: ty, size: fontSize, font, color: INK });
-              cursor += font.widthOfTextAtSize(w.text, fontSize) + this.fonts.regular.widthOfTextAtSize(" ", fontSize);
-            }
+              cursor += font.widthOfTextAtSize(w.text, fontSize);
+            });
             ty -= fontSize + 4;
           }
         }
@@ -337,7 +415,13 @@ class Layout {
         thickness: 0.75,
         color: BORDER,
       });
-      const left = [this.company.companyName, this.company.website].filter(Boolean).join(" • ");
+      const left = [
+        this.company.companyName,
+        this.company.gst ? `GSTIN: ${this.company.gst}` : "",
+        this.company.website,
+      ]
+        .filter(Boolean)
+        .join(" • ");
       page.drawText(left, { x: MARGIN_X, y: 32, size: 8, font: this.fonts.regular, color: MUTED });
 
       const right = `Page ${i + 1} of ${total}`;
@@ -360,6 +444,16 @@ function base64ToBytes(dataUrl: string): { bytes: Uint8Array; isPng: boolean } {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return { bytes, isPng };
+}
+
+async function embedDataUrl(pdfDoc: PDFDocument, dataUrl: string | null | undefined): Promise<EmbeddedImage | null> {
+  if (!dataUrl) return null;
+  try {
+    const { bytes, isPng } = base64ToBytes(dataUrl);
+    return isPng ? await pdfDoc.embedPng(bytes) : await pdfDoc.embedJpg(bytes);
+  } catch {
+    return null;
+  }
 }
 
 export interface GeneratePdfOptions {
@@ -395,6 +489,9 @@ export async function generateDocumentPdf(opts: GeneratePdfOptions): Promise<Uin
       layout.logoImage = null;
     }
   }
+
+  layout.signatureImage = await embedDataUrl(pdfDoc, company.signatureDataUrl);
+  layout.stampImage = await embedDataUrl(pdfDoc, company.stampDataUrl);
 
   await layout.drawLetterhead();
 
