@@ -33,11 +33,11 @@ export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
   website: "www.trendhona.com",
   companyEmail: "hr@trendhona.com",
   phone: "",
-  authorizedSignatory: "Aayush Kaushal Sharma",
+  authorizedSignatory: "Aayush Sharma",
   signatoryDesignation: "Founder",
   proprietorName: "Aayush Kaushal Sharma",
   hrName: "",
-  ceoName: "Aayush Kaushal Sharma",
+  ceoName: "Aayush Sharma",
   defaultSalaryStructure: "",
   brandColor: "#7c3aed",
 };
@@ -45,4 +45,7 @@ export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
 /** Values shipped in earlier versions, replaced on load so old browsers pick up the GST address. */
 export const LEGACY_DEFAULTS: Partial<Record<keyof CompanySettings, string>> = {
   officeAddress: "Ahmedabad, Gujarat, India",
+  // Earlier default for the signatory; the printed name is now the short form.
+  ceoName: "Aayush Kaushal Sharma",
+  authorizedSignatory: "Aayush Kaushal Sharma",
 };
