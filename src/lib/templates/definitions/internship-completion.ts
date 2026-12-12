@@ -64,7 +64,7 @@ export const internshipCompletionCertificate: DocumentTypeDefinition = {
     performanceField,
   ],
   defaultTemplate: `
-<p>Certificate No.: {{certificate_no}}<br/>Date: {{today_formatted}}</p>
+<p>Ref: {{ref_no}}<br/>Date: {{today_formatted}}</p>
 <h2 style="text-align:center">TO WHOM IT MAY CONCERN</h2>
 <p>This is to certify that <strong>{{candidate_name}}</strong>{{education_clause}} has successfully completed an internship with <strong>{{company_name}}</strong> as <strong>{{designation}}</strong>{{department_clause}}, from <strong>{{joining_date_formatted}}</strong> to <strong>{{end_date_formatted}}</strong>, a period of {{internship_duration}}.</p>
 <p>{{contributions_clause}}</p>

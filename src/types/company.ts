@@ -1,3 +1,5 @@
+import { DEFAULT_LOGO_DATA_URL } from "@/lib/brand/default-logo";
+
 export interface CompanySettings {
   companyName: string;
   logoDataUrl: string | null;
@@ -22,7 +24,7 @@ export interface CompanySettings {
 
 export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
   companyName: "Trendhona",
-  logoDataUrl: null,
+  logoDataUrl: DEFAULT_LOGO_DATA_URL,
   stampDataUrl: null,
   signatureDataUrl: null,
   officeAddress:

@@ -17,6 +17,35 @@ const BRAND_PURPLE = rgb(124 / 255, 58 / 255, 237 / 255);
 const INK = rgb(0.11, 0.08, 0.14);
 const MUTED = rgb(0.44, 0.4, 0.47);
 const BORDER = rgb(0.85, 0.82, 0.87);
+// Gradient stops sampled from the Trendhona mark: purple -> pink -> orange.
+const BRAND_STOPS: [number, number, number][] = [
+  [125, 2, 240],
+  [225, 23, 131],
+  [252, 125, 16],
+];
+
+function brandColorAt(t: number) {
+  const seg = t <= 0.5 ? 0 : 1;
+  const local = seg === 0 ? t / 0.5 : (t - 0.5) / 0.5;
+  const [a, b] = [BRAND_STOPS[seg], BRAND_STOPS[seg + 1]];
+  const mix = (i: number) => (a[i] + (b[i] - a[i]) * local) / 255;
+  return rgb(mix(0), mix(1), mix(2));
+}
+
+/** pdf-lib has no gradients, so the brand bar is drawn as thin slices. */
+function drawBrandBar(page: PDFPage, x: number, y: number, width: number, height: number) {
+  const slices = 120;
+  const sliceW = width / slices;
+  for (let i = 0; i < slices; i++) {
+    page.drawRectangle({
+      x: x + i * sliceW,
+      y,
+      width: sliceW + 0.4,
+      height,
+      color: brandColorAt(i / (slices - 1)),
+    });
+  }
+}
 
 type EmbeddedImage = Awaited<ReturnType<PDFDocument["embedPng"]>>;
 
@@ -148,8 +177,15 @@ class Layout {
 
   drawContinuationHeader() {
     const { company, docTitle } = this;
+    let nameX = MARGIN_X;
+    if (this.logoImage) {
+      const h = 14;
+      const w = (this.logoDims.width / this.logoDims.height) * h;
+      this.page.drawImage(this.logoImage, { x: MARGIN_X, y: PAGE_HEIGHT - 49, width: w, height: h });
+      nameX += w + 6;
+    }
     this.page.drawText(company.companyName || "Company", {
-      x: MARGIN_X,
+      x: nameX,
       y: PAGE_HEIGHT - 46,
       size: 9,
       font: this.fonts.bold,
@@ -178,9 +214,9 @@ class Layout {
     const topY = PAGE_HEIGHT - 60;
 
     if (this.logoImage) {
-      const h = 34;
+      const h = 40;
       const w = (this.logoDims.width / this.logoDims.height) * h;
-      this.page.drawImage(this.logoImage, { x: cursorX, y: topY - h + 8, width: w, height: h });
+      this.page.drawImage(this.logoImage, { x: cursorX, y: topY - 30, width: w, height: h });
       cursorX += w + 12;
     }
 
@@ -220,12 +256,7 @@ class Layout {
     }
 
     const ruleY = Math.min(topY - 34, lineY + 1);
-    this.page.drawLine({
-      start: { x: MARGIN_X, y: ruleY },
-      end: { x: PAGE_WIDTH - MARGIN_X, y: ruleY },
-      thickness: 1.4,
-      color: BRAND_PURPLE,
-    });
+    drawBrandBar(this.page, MARGIN_X, ruleY - 0.8, CONTENT_WIDTH, 1.8);
 
     const titleWidth = this.fonts.bold.widthOfTextAtSize(docTitle.toUpperCase(), 12.5);
     this.page.drawText(docTitle.toUpperCase(), {
@@ -266,7 +297,7 @@ class Layout {
   }
 
   drawSignature(runs: TextRun[]) {
-    const imgH = 42;
+    const imgH = 58;
     const words = runsToWords(runs);
     const lines = wrapWords(words, CONTENT_WIDTH / 2, BODY_SIZE, this.fonts);
     this.ensureSpace(PARA_GAP + imgH + 8 + lines.length * LINE_HEIGHT);
@@ -365,6 +396,18 @@ class Layout {
       const cellPad = 6;
       const fontSize = 9.5;
 
+      // Keep short tables (like a signature table) together on one page.
+      if (block.rows.length <= 6) {
+        const total = block.rows.reduce((sum, row) => {
+          const lines = Math.max(
+            1,
+            ...row.map((cellRuns) => wrapWords(runsToWords(cellRuns), colWidth - cellPad * 2, fontSize, this.fonts).length)
+          );
+          return sum + lines * (fontSize + 4) + cellPad * 2;
+        }, 0);
+        this.ensureSpace(total);
+      }
+
       for (const row of block.rows) {
         const cellLines: Word[][][] = row.map((cellRuns) =>
           wrapWords(runsToWords(cellRuns), colWidth - cellPad * 2, fontSize, this.fonts)
@@ -409,6 +452,9 @@ class Layout {
   drawFootersOnAllPages() {
     const total = this.pages.length;
     this.pages.forEach((page, i) => {
+      // Letterpad edges: brand bar across the top and bottom of every page.
+      drawBrandBar(page, 0, PAGE_HEIGHT - 6, PAGE_WIDTH, 6);
+      drawBrandBar(page, 0, 0, PAGE_WIDTH, 4);
       page.drawLine({
         start: { x: MARGIN_X, y: 46 },
         end: { x: PAGE_WIDTH - MARGIN_X, y: 46 },

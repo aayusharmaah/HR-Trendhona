@@ -212,17 +212,17 @@
   display: flex;
   align-items: flex-end;
   gap: 16px;
-  height: 56px;
+  height: 72px;
 }
 .preview-content .sig-signature {
-  max-height: 52px;
+  max-height: 70px;
   max-width: 200px;
   object-fit: contain;
 }
 .preview-content .sig-blank {
   display: block;
   width: 190px;
-  height: 52px;
+  height: 70px;
 }
 .preview-content .sig-stamp {
   height: 78px;

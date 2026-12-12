@@ -27,6 +27,7 @@ function writeJSON<T>(key: string, value: T) {
 
 // Fields that fall back to the default when a browser saved them blank or with an old default.
 const BACKFILL_WHEN_BLANK: (keyof CompanySettings)[] = [
+  "logoDataUrl",
   "officeAddress",
   "gst",
   "ceoName",

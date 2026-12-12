@@ -27,8 +27,7 @@ export const relievingLetter: DocumentTypeDefinition = {
     reasonField,
   ],
   defaultTemplate: `
-<p>{{today_formatted}}</p>
-<h2>Subject: Relieving Letter</h2>
+<p>Ref: {{ref_no}}<br/>Date: {{today_formatted}}</p>
 <p>Dear {{candidate_name}},</p>
 <p>This is to confirm that you were employed with <strong>{{company_name}}</strong> as <strong>{{designation}}</strong> in the {{department}} department, from <strong>{{joining_date_formatted}}</strong> to <strong>{{last_working_date_formatted}}</strong>, bearing Employee ID {{employee_id}}.</p>
 <p>Based on your resignation and the completion of your handover and exit formalities, you are hereby relieved from your duties and responsibilities at {{company_name}}, effective close of business on {{last_working_date_formatted}}.</p>

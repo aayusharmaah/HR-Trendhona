@@ -33,7 +33,7 @@ export const ndaLetter: DocumentTypeDefinition = {
     termYearsField,
   ],
   defaultTemplate: `
-<h2 style="text-align:center">NON-DISCLOSURE AGREEMENT</h2>
+<p>Ref: {{ref_no}}<br/>Date: {{today_formatted}}</p>
 <p>This Non-Disclosure Agreement ("Agreement") is entered into on <strong>{{effective_date_formatted}}</strong> ("Effective Date") between:</p>
 <p><strong>{{company_legal_name}}</strong>, a proprietorship firm having its principal place of business at {{office_address}}, GSTIN {{gst}} (the "Company"),</p>
 <p>and</p>

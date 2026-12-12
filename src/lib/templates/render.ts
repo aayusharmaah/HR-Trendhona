@@ -36,6 +36,8 @@ export function buildVariableMap(
 
   vars.today_formatted = formatDateLong(todayISODate());
 
+  vars.ref_no = buildRefNo(doc.id, vars);
+
   if (doc.id === "internship-completion") {
     Object.assign(vars, buildCompletionClauses(vars));
   }
@@ -78,14 +80,6 @@ function buildCompletionClauses(vars: Record<string, string>): Record<string, st
   else if (college) education = `, a student of ${college},`;
   else if (course) education = `, a student of ${course},`;
 
-  // Deterministic so the preview and the downloaded PDF show the same number.
-  const initials = name
-    .split(/\s+/)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("")
-    .slice(0, 4);
-  const dateCode = (vars.end_date || todayISODate()).replace(/-/g, "");
-
   return {
     education_clause: education,
     department_clause: department ? ` in the ${department} team` : "",
@@ -95,8 +89,32 @@ function buildCompletionClauses(vars: Record<string, string>): Record<string, st
     performance_clause: performance
       ? `Their performance during this period was ${performance}, and their conduct was professional throughout.`
       : "Their conduct during this period was professional throughout.",
-    certificate_no: `TH/IC/${dateCode}/${initials || "XX"}`,
   };
+}
+
+const REF_CODES: Record<string, string> = {
+  "internship-offer": "IO",
+  "full-time-offer": "OL",
+  appointment: "AL",
+  nda: "NDA",
+  relieving: "RL",
+  "internship-completion": "IC",
+};
+
+/**
+ * Reference number printed at the top of every document, e.g. TH/IC/20261212/RM.
+ * Built from the issue date and the person's initials so the preview and the
+ * downloaded PDF always match.
+ */
+function buildRefNo(docId: string, vars: Record<string, string>): string {
+  const code = REF_CODES[docId] ?? "HR";
+  const initials = (vars.candidate_name || "")
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("")
+    .slice(0, 4);
+  return `TH/${code}/${todayISODate().replace(/-/g, "")}/${initials || "XX"}`;
 }
 
 function flattenAddress(address: string | undefined): string {
